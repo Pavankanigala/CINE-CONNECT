@@ -4,4 +4,5 @@ export const config = {
   path: ['/api/*', '/uploads/*'],
 };
 
-export default app;
+const port = Number(process.env.PORT) || 3000;
+app.listen(port);
