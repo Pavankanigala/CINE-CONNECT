@@ -28,6 +28,69 @@ export const Navbar: React.FC = () => {
       isActive ? 'text-gold-400' : 'text-zinc-300 hover:text-white'
     }`;
 
+  const renderNotificationsButton = () => (
+    <div className="relative">
+      <button
+        onClick={() => {
+          setNotifOpen((o) => !o);
+          setMobileOpen(false);
+        }}
+        className="relative rounded-lg border border-white/10 bg-white/5 p-2 text-zinc-300 transition hover:border-gold-500/40 hover:text-white"
+        aria-label="Notifications"
+      >
+        <Bell className="h-4 w-4" />
+        {unreadNotifications > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-gold-500 text-[10px] font-bold text-black">
+            {unreadNotifications}
+          </span>
+        )}
+      </button>
+
+      {notifOpen && (
+        <div className="fixed inset-x-4 top-[68px] z-50 rounded-2xl border border-white/10 bg-charcoal p-4 shadow-2xl md:absolute md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-80">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-gold-400">
+              Notifications
+            </span>
+            <button
+              onClick={() => {
+                void markAllNotificationsRead();
+              }}
+              className="text-xs text-zinc-400 hover:text-white"
+            >
+              Mark all read
+            </button>
+          </div>
+          <div className="max-h-64 space-y-2.5 overflow-y-auto">
+            {notifications.length === 0 ? (
+              <p className="py-4 text-center text-xs text-zinc-500">
+                No notifications yet.
+              </p>
+            ) : (
+              notifications.map((n) => (
+                <div
+                  key={n.id}
+                  onClick={() => {
+                    setNotifOpen(false);
+                    if (n.link) navigate(n.link);
+                  }}
+                  className={`cursor-pointer rounded-xl border p-2.5 transition ${
+                    n.is_read
+                      ? 'border-white/5 bg-white/[0.02]'
+                      : 'border-gold-500/30 bg-gold-500/10'
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-white">{n.title}</p>
+                  <p className="mt-0.5 text-[11px] text-zinc-400">{n.message}</p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-obsidian/85 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
@@ -85,63 +148,7 @@ export const Navbar: React.FC = () => {
         <div className="hidden items-center gap-3 md:flex">
           {user ? (
             <>
-              <div className="relative">
-                <button
-                  onClick={() => setNotifOpen((o) => !o)}
-                  className="relative rounded-lg border border-white/10 bg-white/5 p-2 text-zinc-300 transition hover:border-gold-500/40 hover:text-white"
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-4 w-4" />
-                  {unreadNotifications > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-gold-500 text-[10px] font-bold text-black">
-                      {unreadNotifications}
-                    </span>
-                  )}
-                </button>
-
-                {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-white/10 bg-charcoal p-4 shadow-2xl">
-                    <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-gold-400">
-                        Notifications
-                      </span>
-                      <button
-                        onClick={() => {
-                          void markAllNotificationsRead();
-                        }}
-                        className="text-xs text-zinc-400 hover:text-white"
-                      >
-                        Mark all read
-                      </button>
-                    </div>
-                    <div className="max-h-64 space-y-2.5 overflow-y-auto">
-                      {notifications.length === 0 ? (
-                        <p className="py-4 text-center text-xs text-zinc-500">
-                          No notifications yet.
-                        </p>
-                      ) : (
-                        notifications.map((n) => (
-                          <div
-                            key={n.id}
-                            onClick={() => {
-                              setNotifOpen(false);
-                              if (n.link) navigate(n.link);
-                            }}
-                            className={`cursor-pointer rounded-xl border p-2.5 transition ${
-                              n.is_read
-                                ? 'border-white/5 bg-white/[0.02]'
-                                : 'border-gold-500/30 bg-gold-500/10'
-                            }`}
-                          >
-                            <p className="text-xs font-semibold text-white">{n.title}</p>
-                            <p className="mt-0.5 text-[11px] text-zinc-400">{n.message}</p>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
+              {renderNotificationsButton()}
 
               <Link
                 to={user.role === 'admin' ? '/admin' : '/dashboard'}
@@ -187,14 +194,20 @@ export const Navbar: React.FC = () => {
           )}
         </div>
 
-        {/* Mobile menu toggle */}
-        <button
-          onClick={() => setMobileOpen((v) => !v)}
-          className="rounded-lg border border-white/10 p-2 text-zinc-300 md:hidden"
-          aria-label="Toggle Menu"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile quick actions & menu toggle */}
+        <div className="flex items-center gap-2 md:hidden">
+          {user && renderNotificationsButton()}
+          <button
+            onClick={() => {
+              setMobileOpen((v) => !v);
+              setNotifOpen(false);
+            }}
+            className="rounded-lg border border-white/10 p-2 text-zinc-300"
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Drawer */}

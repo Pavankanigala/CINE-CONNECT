@@ -86,8 +86,8 @@ export const PostRequirementModal: React.FC<PostRequirementModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
-      <div className="my-8 w-full max-w-3xl rounded-3xl border border-white/10 bg-charcoal p-6 shadow-2xl sm:p-8">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 p-3 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="my-2 max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/10 bg-charcoal p-5 shadow-2xl sm:my-6 sm:rounded-3xl sm:p-8">
         <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
           <div>
             <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
@@ -335,7 +335,7 @@ export const PostRequirementModal: React.FC<PostRequirementModalProps> = ({
             and CineConnect inbox.
           </p>
 
-          <div className="flex gap-3 pt-2">
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row">
             <button
               type="button"
               onClick={onClose}
