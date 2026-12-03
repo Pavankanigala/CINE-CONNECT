@@ -1,0 +1,4 @@
+.nvmrc text eol=lf
+.node-version text eol=lf
+netlify.toml text eol=lf
+frontend/public/_redirects text eol=lf
