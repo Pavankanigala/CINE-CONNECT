@@ -22,7 +22,10 @@ import productionsRouter from './routes/productions.js';
 import talentRouter from './routes/talent.js';
 import uploadRouter from './routes/upload.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const __dirname =
+  typeof import.meta !== 'undefined' && typeof import.meta.url === 'string' && import.meta.url.length > 0
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : process.cwd();
 seedIfEmpty();
 
 export const app = express();
