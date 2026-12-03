@@ -1,1 +1,11 @@
-/* /index.html 200
+/login /index.html 200
+/register /index.html 200
+/discover /index.html 200
+/talent/* /index.html 200
+/opportunities /index.html 200
+/productions /index.html 200
+/productions/* /index.html 200
+/messages /index.html 200
+/plans /index.html 200
+/dashboard /index.html 200
+/admin /index.html 200

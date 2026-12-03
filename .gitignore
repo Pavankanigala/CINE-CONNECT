@@ -3,6 +3,7 @@ dist/
 backend/dist/
 frontend/dist/
 dist-netlify/
+.netlify/
 backend/data/
 data/
 backend/uploads/

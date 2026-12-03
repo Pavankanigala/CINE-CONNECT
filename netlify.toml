@@ -1,11 +1,64 @@
 [build]
-  command = "npm --prefix frontend install --include=dev && npm --prefix frontend run build"
+  command = "npm install --include=dev && npm --prefix backend install --include=dev && npm --prefix frontend install --include=dev && npm run build"
   publish = "frontend/dist"
 
 [build.environment]
   NODE_VERSION = "24"
 
+[server]
+  size = "small"
+
 [[redirects]]
-  from = "/*"
+  from = "/login"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/register"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/discover"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/talent/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/opportunities"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/productions"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/productions/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/messages"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/plans"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/dashboard"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
   to = "/index.html"
   status = 200

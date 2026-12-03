@@ -1,13 +1,31 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const DATA_DIR = process.env.DATA_DIR
-  ? path.resolve(process.env.DATA_DIR)
-  : path.resolve(process.cwd(), 'data');
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+function resolveWritableDataDir(): string {
+  const preferred = process.env.DATA_DIR
+    ? path.resolve(process.env.DATA_DIR)
+    : process.env.NETLIFY
+      ? path.join(os.tmpdir(), 'cineconnect', 'data')
+      : path.resolve(process.cwd(), 'data');
+
+  try {
+    if (!fs.existsSync(preferred)) {
+      fs.mkdirSync(preferred, { recursive: true });
+    }
+    fs.accessSync(preferred, fs.constants.W_OK);
+    return preferred;
+  } catch {
+    const fallback = path.join(os.tmpdir(), 'cineconnect', 'data');
+    if (!fs.existsSync(fallback)) {
+      fs.mkdirSync(fallback, { recursive: true });
+    }
+    return fallback;
+  }
 }
+
+const DATA_DIR = resolveWritableDataDir();
 
 const DB_PATH = path.join(DATA_DIR, 'cineconnect.db');
 
