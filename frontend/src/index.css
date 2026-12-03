@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #09090b;
+    color: #f4f4f5;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-image: radial-gradient(circle at 20% 0%, rgba(212, 175, 55, 0.06), transparent 40%),
+      radial-gradient(circle at 80% 10%, rgba(212, 175, 55, 0.04), transparent 35%);
+    min-height: 100vh;
+  }
+}
+
+.gold-gradient-text {
+  background: linear-gradient(135deg, #fff5d6 0%, #f5c451 45%, #d4af37 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.cinema-card {
+  background: linear-gradient(180deg, rgba(26, 26, 34, 0.92) 0%, rgba(15, 15, 20, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.cinema-card:hover {
+  border-color: rgba(212, 175, 55, 0.35);
+  box-shadow: 0 14px 40px -15px rgba(0, 0, 0, 0.8), 0 0 24px -10px rgba(212, 175, 55, 0.22);
+}
+
+.gold-button {
+  background: linear-gradient(135deg, #f5c451 0%, #d4af37 100%);
+  color: #09090b;
+  font-weight: 700;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.gold-button:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 8px 25px -6px rgba(212, 175, 55, 0.5);
+  transform: translateY(-1px);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272f;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d4af37;
+}

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CineConnect — Project Summary &amp; Architecture</title>
+    <style>
+      :root {
+        --bg: #09090b;
+        --card: #141419;
+        --border: rgba(255, 255, 255, 0.1);
+        --gold: #d4af37;
+        --gold-bright: #f5c451;
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --green: #34d399;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: radial-gradient(circle at 20% 0%, rgba(212, 175, 55, 0.08), transparent 40%),
+          var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 40px 20px 72px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(212, 175, 55, 0.4);
+        background: rgba(212, 175, 55, 0.12);
+        color: var(--gold-bright);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 16px 0 10px;
+        font-size: clamp(2rem, 4vw, 3rem);
+        line-height: 1.15;
+      }
+      h1 span {
+        color: var(--gold-bright);
+      }
+      h2 {
+        margin: 0 0 14px;
+        font-size: 1.25rem;
+        color: var(--gold-bright);
+      }
+      p.lead {
+        max-width: 760px;
+        color: var(--muted);
+        font-size: 1.05rem;
+        margin-bottom: 24px;
+      }
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 36px;
+      }
+      .btn {
+        display: inline-block;
+        padding: 11px 20px;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .btn-gold {
+        background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+        color: #09090b;
+      }
+      .btn-outline {
+        border: 1px solid var(--border);
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+      .card {
+        background: linear-gradient(180deg, rgba(26, 26, 34, 0.92), rgba(15, 15, 20, 0.96));
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 22px;
+      }
+      ul {
+        margin: 0;
+        padding-left: 18px;
+        color: #d4d4d8;
+        font-size: 14px;
+      }
+      li {
+        margin-bottom: 6px;
+      }
+      code {
+        background: rgba(255, 255, 255, 0.07);
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--gold-bright);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        color: var(--gold-bright);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: rgba(52, 211, 153, 0.14);
+        color: var(--green);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      footer {
+        margin-top: 36px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 13px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <span class="badge">CineConnect MVP Summary</span>
+      <h1>Your Talent. Your Opportunity. <span>Your Cinema.</span></h1>
+      <p class="lead">
+        CineConnect is a full-stack film and entertainment talent marketplace built with React,
+        TypeScript, Tailwind CSS, Node.js, Express, and SQLite (with a ready PostgreSQL/Supabase
+        schema). It connects actors, directors, writers, cinematographers, editors, musicians, and
+        crew with verified producers and casting teams.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-gold" href="http://localhost:5173/" target="_blank" rel="noreferrer">
+          Open Live Web App (localhost:5173)
+        </a>
+        <a
+          class="btn btn-outline"
+          href="http://localhost:5000/api/health"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Check API Health (localhost:5000)
+        </a>
+      </div>
+
+      <div class="grid">
+        <section class="card">
+          <h2>1. Registration &amp; Auth</h2>
+          <ul>
+            <li><strong>22 Talent Professions:</strong> Actors, Actresses, Supporting/Junior Artists, Directors, ADs, Writers, Cinematographers, Editors, Music Directors, Singers, Dancers, Choreographers, Makeup, Costume, Art Directors, Stunt Coordinators, Sound Engineers, Production Managers &amp; more.</li>
+            <li><strong>8 Recruiter Types:</strong> Film Producers, Directors, Casting Directors, Production Houses, Ad Agencies, OTT Teams, Short Film &amp; Indie Filmmakers.</li>
+            <li><strong>Security:</strong> Email &amp; mobile registration, OTP verification (<code>/api/auth/send-otp</code>, <code>/api/auth/verify-otp</code>), scrypt passwords, JWT &amp; RBAC.</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>2. Portfolios &amp; Discovery</h2>
+          <ul>
+            <li><strong>Media Uploads:</strong> Profile photo, multi-photo gallery, intro video, showreel, audition clips, resume PDF/DOC, and project credits.</li>
+            <li><strong>Contact Privacy Controls:</strong> <code>public</code>, <code>verified_recruiters_only</code>, <code>shortlisted_only</code>, or <code>hidden</code>.</li>
+            <li><strong>Search Engine:</strong> Filter by profession, location, language, gender, age range, experience, skills, availability, expected budget &amp; verification.</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>3. Hiring, Dashboards &amp; Safety</h2>
+          <ul>
+            <li><strong>Casting Calls &amp; Hiring:</strong> Publish moderated jobs, apply with audition videos, shortlist, send interview invites, confirm hires, and direct message.</li>
+            <li><strong>Role Dashboards:</strong> Talent Dashboard (views, completion %, apps, invites), Recruiter Studio, and Admin Console.</li>
+            <li><strong>Trust &amp; Safety:</strong> Account verification badges, job moderation, scam/complaint reporting, and Razorpay-ready subscription plans.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card" style="margin-bottom: 24px">
+        <h2>Demo Accounts (Password: <code>Cinema@123</code>)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Email</th>
+              <th>Profile / Workspace</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="pill">Talent</span></td>
+              <td><code>ananya.sharma@cineconnect.in</code></td>
+              <td>Verified Supporting Artist &bull; Hyderabad (Telugu, Hindi, English)</td>
+            </tr>
+            <tr>
+              <td><span class="pill">Recruiter</span></td>
+              <td><code>casting@hyderabadstudios.in</code></td>
+              <td>Deccan Horizon Pictures &bull; Verified Production House</td>
+            </tr>
+            <tr>
+              <td><span class="pill">Admin</span></td>
+              <td><code>admin@cineconnect.in</code></td>
+              <td>Trust &amp; Safety Verification &amp; Moderation Console</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <div class="grid">
+        <section class="card">
+          <h2>Key Project Files</h2>
+          <ul>
+            <li><code>backend/src/server.ts</code> — Express API + production SPA server</li>
+            <li><code>backend/src/db/database.ts</code> &amp; <code>seed.ts</code> — SQLite schema &amp; seed data</li>
+            <li><code>backend/db/postgres_supabase_schema.sql</code> — PostgreSQL / Supabase DDL</li>
+            <li><code>frontend/src/App.tsx</code> — React Router &amp; role-gated routes</li>
+            <li><code>frontend/src/pages/*</code> — Home, Auth, Discover, Profile, Opportunities, Messages, Plans, Dashboards</li>
+          </ul>
+        </section>
+
+        <section class="card">
+          <h2>Deployment &amp; Commands</h2>
+          <ul>
+            <li><code>npm run dev</code> — Run API (<code>5000</code>) and Vite web app (<code>5173</code>)</li>
+            <li><code>npm run build</code> — Compile backend TypeScript &amp; frontend bundle</li>
+            <li><code>npm start</code> — Start unified production server serving SPA + API</li>
+            <li>Configured for Docker (<code>Dockerfile</code>), Railway (<code>railway.json</code>), and Render (<code>render.yaml</code>).</li>
+          </ul>
+        </section>
+      </div>
+
+      <footer>
+        <span>CineConnect &mdash; Entertainment Industry Talent Marketplace</span>
+        <span>Basic talent registration is free &bull; Never guarantees employment</span>
+      </footer>
+    </div>
+  </body>
+</html>

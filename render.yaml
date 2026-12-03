@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: cineconnect
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      # Free plan uses ephemeral container storage (/app/backend/data).
+      # To persist data across deploys on Render Starter plan, add a disk and set DATA_DIR=/var/data/cineconnect
+      # Or set DATABASE_URL to a free Supabase / Neon PostgreSQL connection string.
