@@ -1,4 +1,13 @@
 const TOKEN_KEY = 'cineconnect_token';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+export function resolveMediaUrl(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('/uploads/') && API_BASE) {
+    return `${API_BASE}${url}`;
+  }
+  return url;
+}
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -22,7 +31,7 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     ...options,
     headers,
   });
@@ -37,8 +46,9 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
 export async function uploadFile(file: File): Promise<{ url: string; originalName: string }> {
   const formData = new FormData();
   formData.append('file', file);
-  return apiRequest<{ url: string; originalName: string }>('/upload', {
+  const res = await apiRequest<{ url: string; originalName: string }>('/upload', {
     method: 'POST',
     body: formData,
   });
+  return { ...res, url: resolveMediaUrl(res.url) };
 }
