@@ -1,6 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Camera, CheckCircle2, Clapperboard, KeyRound, ShieldCheck, Sparkles, Trash2, Upload, UserCheck, Video } from 'lucide-react';
+import {
+  Camera,
+  CheckCircle2,
+  Clapperboard,
+  FileText,
+  KeyRound,
+  Link2,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+  UserCheck,
+  Video,
+} from 'lucide-react';
 import { RECRUITER_TYPES, TALENT_PROFESSIONS } from '../constants/taxonomy';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, setStoredToken, uploadFile } from '../lib/api';
@@ -51,6 +65,14 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
+
+  // Optional PDF upload (Story / Script / Resume) & extra video links on registration
+  const [pdfTitle, setPdfTitle] = useState('');
+  const [pdfUrlInput, setPdfUrlInput] = useState('');
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [extraVideoLinks, setExtraVideoLinks] = useState<Array<{ title: string; url: string }>>([]);
+  const [extraVideoTitle, setExtraVideoTitle] = useState('');
+  const [extraVideoUrl, setExtraVideoUrl] = useState('');
 
   useEffect(() => {
     return () => {
@@ -212,10 +234,16 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
               role === 'talent' && !videoFile && videoKind === 'showreel'
                 ? videoUrlInput.trim()
                 : '',
+            videoLinks: role === 'talent' ? extraVideoLinks : [],
+            resumeUrl: role === 'talent' && !pdfFile ? pdfUrlInput.trim() : '',
+            portfolioPdfs:
+              role === 'talent' && !pdfFile && pdfUrlInput.trim()
+                ? [{ title: pdfTitle.trim() || 'Portfolio / Story PDF', url: pdfUrlInput.trim() }]
+                : [],
           }),
         });
 
-        if (role === 'talent' && (avatarFile || videoFile)) {
+        if (role === 'talent' && (avatarFile || videoFile || pdfFile)) {
           setStoredToken(res.token);
           const talentUpdatePayload: Record<string, unknown> = {};
           if (avatarFile) {
@@ -230,6 +258,14 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
             } else {
               talentUpdatePayload.introVideoUrl = uploadedVideo.url;
             }
+          }
+          if (pdfFile) {
+            const uploadedPdf = await uploadFile(pdfFile);
+            const fallbackName = pdfFile.name.replace(/\.pdf$/i, '');
+            talentUpdatePayload.resumeUrl = uploadedPdf.url;
+            talentUpdatePayload.portfolioPdfs = [
+              { title: pdfTitle.trim() || fallbackName, url: uploadedPdf.url },
+            ];
           }
           await apiRequest('/talent/me', {
             method: 'PUT',
@@ -783,7 +819,7 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
                         <Video className="h-4 w-4 text-gold-400" />
-                        Upload Video (Optional)
+                        Upload Video / Video Link (Optional)
                       </div>
                       <select
                         value={videoKind}
@@ -800,7 +836,7 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
                         value={videoUrlInput}
                         onChange={(e) => setVideoUrlInput(e.target.value)}
                         disabled={Boolean(videoFile)}
-                        placeholder="Paste video URL or upload below"
+                        placeholder="Paste YouTube/Vimeo/Reel link or upload below"
                         className="w-full rounded-xl border border-white/10 bg-charcoal px-3.5 py-2 text-xs text-white disabled:opacity-50"
                       />
                       <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gold-500/40 bg-gold-500/15 px-4 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-500/25">
@@ -836,6 +872,123 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
                             className="max-h-36 w-full rounded-lg bg-black"
                           />
                         )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Optional PDF Upload & Video Links (Talent Only) */}
+              {role === 'talent' && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {/* PDF Upload Column */}
+                  <div className="rounded-2xl border border-white/10 bg-obsidian/70 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                      <FileText className="h-4 w-4 text-gold-400" />
+                      Upload PDF File (Story / Script / Resume PDF)
+                    </div>
+                    <input
+                      value={pdfTitle}
+                      onChange={(e) => setPdfTitle(e.target.value)}
+                      placeholder="PDF title (e.g. Action Story Synopsis or Resume)"
+                      className="w-full rounded-xl border border-white/10 bg-charcoal px-3.5 py-2 text-xs text-white"
+                    />
+                    <div className="flex flex-col gap-2">
+                      <input
+                        value={pdfUrlInput}
+                        onChange={(e) => setPdfUrlInput(e.target.value)}
+                        disabled={Boolean(pdfFile)}
+                        placeholder="Paste PDF URL or upload .pdf below"
+                        className="w-full rounded-xl border border-white/10 bg-charcoal px-3.5 py-2 text-xs text-white disabled:opacity-50"
+                      />
+                      <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-gold-500/40 bg-gold-500/15 px-4 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-500/25">
+                        <FileText className="h-3.5 w-3.5" />
+                        {pdfFile ? 'Change PDF File' : 'Upload PDF File'}
+                        <input
+                          type="file"
+                          accept=".pdf,application/pdf"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) setPdfFile(f);
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                    {pdfFile && (
+                      <div className="flex items-center justify-between rounded-xl border border-white/10 bg-charcoal/80 p-3 text-xs">
+                        <span className="truncate font-medium text-emerald-300">
+                          Selected: {pdfFile.name} ({(pdfFile.size / 1024).toFixed(0)} KB)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setPdfFile(null)}
+                          className="inline-flex items-center gap-1 text-red-400 hover:text-red-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Video Links Column */}
+                  <div className="rounded-2xl border border-white/10 bg-obsidian/70 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
+                      <Link2 className="h-4 w-4 text-gold-400" />
+                      Links of Videos (YouTube, Vimeo, Reels)
+                    </div>
+                    <input
+                      value={extraVideoTitle}
+                      onChange={(e) => setExtraVideoTitle(e.target.value)}
+                      placeholder="Video title (e.g. Dialogue Reel / Short Film)"
+                      className="w-full rounded-xl border border-white/10 bg-charcoal px-3.5 py-2 text-xs text-white"
+                    />
+                    <div className="flex gap-2">
+                      <input
+                        value={extraVideoUrl}
+                        onChange={(e) => setExtraVideoUrl(e.target.value)}
+                        placeholder="https://youtube.com/... or Vimeo link"
+                        className="min-w-0 flex-1 rounded-xl border border-white/10 bg-charcoal px-3.5 py-2 text-xs text-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (extraVideoUrl.trim()) {
+                            setExtraVideoLinks((prev) => [
+                              ...prev,
+                              {
+                                title: extraVideoTitle.trim() || `Video Link ${prev.length + 1}`,
+                                url: extraVideoUrl.trim(),
+                              },
+                            ]);
+                            setExtraVideoTitle('');
+                            setExtraVideoUrl('');
+                          }
+                        }}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-gold-500/20 px-3 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-500/30"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add
+                      </button>
+                    </div>
+                    {extraVideoLinks.length > 0 && (
+                      <div className="space-y-1.5">
+                        {extraVideoLinks.map((lnk, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-charcoal/80 px-2.5 py-1.5 text-[11px]"
+                          >
+                            <span className="truncate text-zinc-200">{lnk.title}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExtraVideoLinks((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="text-red-400 hover:text-red-300"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>

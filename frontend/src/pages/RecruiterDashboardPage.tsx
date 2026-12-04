@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { PostRequirementModal } from '../components/PostRequirementModal';
+import { VideoEmbedCard } from '../components/VideoEmbedCard';
 import { TalentCard } from '../components/TalentCard';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, uploadFile } from '../lib/api';
@@ -529,7 +530,7 @@ export const RecruiterDashboardPage: React.FC = () => {
               <Film className="h-4 w-4 text-gold-400" /> Production Reel Preview
             </h3>
             {studioVideoUrl ? (
-              <video controls src={studioVideoUrl} className="aspect-video w-full rounded-xl bg-black" />
+              <VideoEmbedCard url={studioVideoUrl} label="Studio Reel" />
             ) : (
               <p className="py-12 text-center text-xs text-zinc-500">
                 No production reel uploaded yet.

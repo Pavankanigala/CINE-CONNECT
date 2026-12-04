@@ -81,7 +81,9 @@ export function initDatabase(): void {
       intro_video_url TEXT DEFAULT '',
       showreel_url TEXT DEFAULT '',
       audition_videos TEXT DEFAULT '[]',
+      video_links TEXT DEFAULT '[]',
       resume_url TEXT DEFAULT '',
+      portfolio_pdfs TEXT DEFAULT '[]',
       expected_remuneration INTEGER DEFAULT 0,
       remuneration_unit TEXT DEFAULT 'per day',
       availability_status TEXT DEFAULT 'Available',
@@ -261,6 +263,16 @@ export function initDatabase(): void {
   }
   try {
     db.exec(`ALTER TABLE opportunities ADD COLUMN required_skills TEXT DEFAULT '';`);
+  } catch {
+    // Column already exists
+  }
+  try {
+    db.exec(`ALTER TABLE talent_profiles ADD COLUMN video_links TEXT DEFAULT '[]';`);
+  } catch {
+    // Column already exists
+  }
+  try {
+    db.exec(`ALTER TABLE talent_profiles ADD COLUMN portfolio_pdfs TEXT DEFAULT '[]';`);
   } catch {
     // Column already exists
   }

@@ -5,9 +5,11 @@ import {
   Briefcase,
   Calendar,
   CheckCircle2,
+  ExternalLink,
   Eye,
   FileText,
   Film,
+  Link2,
   Lock,
   Mail,
   MessageSquare,
@@ -18,10 +20,18 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { VideoEmbedCard } from '../components/VideoEmbedCard';
 import { AVAILABILITY_STATUSES, TALENT_PROFESSIONS } from '../constants/taxonomy';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, uploadFile } from '../lib/api';
-import type { ApplicationRow, AuditionVideo, InterviewRow, ProjectCredit, TalentProfile } from '../types';
+import type {
+  ApplicationRow,
+  AuditionVideo,
+  InterviewRow,
+  MediaDocument,
+  ProjectCredit,
+  TalentProfile,
+} from '../types';
 
 interface DispatchAlert {
   id: string;
@@ -72,15 +82,21 @@ export const TalentDashboardPage: React.FC = () => {
   const [resumeUrl, setResumeUrl] = useState('');
   const [portfolioPhotos, setPortfolioPhotos] = useState<string[]>([]);
   const [auditionVideos, setAuditionVideos] = useState<AuditionVideo[]>([]);
+  const [videoLinks, setVideoLinks] = useState<MediaDocument[]>([]);
+  const [portfolioPdfs, setPortfolioPdfs] = useState<MediaDocument[]>([]);
   const [previousProjects, setPreviousProjects] = useState<ProjectCredit[]>([]);
 
-  // New credit / audition helper inputs
+  // New credit / audition / media helper inputs
   const [newProjTitle, setNewProjTitle] = useState('');
   const [newProjRole, setNewProjRole] = useState('');
   const [newProjYear, setNewProjYear] = useState('2025');
   const [newProjFormat, setNewProjFormat] = useState('Feature Film');
   const [newAudTitle, setNewAudTitle] = useState('');
   const [newAudUrl, setNewAudUrl] = useState('');
+  const [newVideoLinkTitle, setNewVideoLinkTitle] = useState('');
+  const [newVideoLinkUrl, setNewVideoLinkUrl] = useState('');
+  const [newPdfTitle, setNewPdfTitle] = useState('');
+  const [newPdfUrl, setNewPdfUrl] = useState('');
 
   const [saving, setSaving] = useState(false);
   const [saveNotice, setSaveNotice] = useState('');
@@ -125,6 +141,8 @@ export const TalentDashboardPage: React.FC = () => {
       setResumeUrl(talent.resumeUrl || '');
       setPortfolioPhotos(talent.portfolioPhotos || []);
       setAuditionVideos(talent.auditionVideos || []);
+      setVideoLinks(talent.videoLinks || []);
+      setPortfolioPdfs(talent.portfolioPdfs || []);
       setPreviousProjects(talent.previousProjects || []);
     }
   }, [talent]);
@@ -173,6 +191,8 @@ export const TalentDashboardPage: React.FC = () => {
           resumeUrl,
           portfolioPhotos,
           auditionVideos,
+          videoLinks,
+          portfolioPdfs,
           previousProjects,
         }),
       });
@@ -324,44 +344,76 @@ export const TalentDashboardPage: React.FC = () => {
       {/* TAB 1: OVERVIEW */}
       {tab === 'overview' && (
         <div className="space-y-6">
-          {(talent?.introVideoUrl || talent?.showreelUrl || (talent?.auditionVideos?.length ?? 0) > 0) && (
+          {(talent?.introVideoUrl ||
+            talent?.showreelUrl ||
+            (talent?.auditionVideos?.length ?? 0) > 0 ||
+            (talent?.videoLinks?.length ?? 0) > 0) && (
             <div className="cinema-card rounded-2xl p-6">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-                  <Film className="h-5 w-5 text-gold-400" /> My Profile Videos &amp; Reels
+                  <Film className="h-5 w-5 text-gold-400" /> My Profile Videos &amp; Video Links
                 </h2>
                 <button
                   onClick={() => setTab('edit')}
                   className="text-xs font-semibold text-gold-400 hover:underline"
                 >
-                  Manage Videos
+                  Manage Videos &amp; PDFs
                 </button>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 {talent?.introVideoUrl && (
-                  <div className="rounded-xl border border-white/10 bg-obsidian/70 p-3">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gold-400">
-                      Introduction Video
-                    </p>
-                    <video
-                      controls
-                      src={talent.introVideoUrl}
-                      className="aspect-video w-full rounded-lg bg-black"
-                    />
-                  </div>
+                  <VideoEmbedCard url={talent.introVideoUrl} label="Introduction Video" />
                 )}
                 {talent?.showreelUrl && (
-                  <div className="rounded-xl border border-white/10 bg-obsidian/70 p-3">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gold-400">
-                      Showreel / Audition Reel
-                    </p>
-                    <video
-                      controls
-                      src={talent.showreelUrl}
-                      className="aspect-video w-full rounded-lg bg-black"
-                    />
-                  </div>
+                  <VideoEmbedCard url={talent.showreelUrl} label="Showreel / Audition Reel" />
                 )}
+                {talent?.videoLinks?.map((v, i) => (
+                  <VideoEmbedCard
+                    key={`ov-lnk-${i}`}
+                    url={v.url}
+                    label="Video Link"
+                    title={v.title}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(talent?.resumeUrl || (talent?.portfolioPdfs?.length ?? 0) > 0) && (
+            <div className="cinema-card rounded-2xl p-6">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                  <FileText className="h-5 w-5 text-gold-400" /> Uploaded PDFs &amp; Scripts
+                </h2>
+                <button
+                  onClick={() => setTab('edit')}
+                  className="text-xs font-semibold text-gold-400 hover:underline"
+                >
+                  Upload PDF Files
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {talent?.resumeUrl && (
+                  <a
+                    href={talent.resumeUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-gold-500/40 bg-gold-500/10 px-4 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-500/20"
+                  >
+                    <FileText className="h-4 w-4" /> Resume PDF
+                  </a>
+                )}
+                {talent?.portfolioPdfs?.map((doc, i) => (
+                  <a
+                    key={`ov-pdf-${i}`}
+                    href={doc.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-200 hover:border-gold-500/40 hover:text-gold-300"
+                  >
+                    <FileText className="h-4 w-4 text-gold-400" /> {doc.title}
+                  </a>
+                ))}
               </div>
             </div>
           )}
@@ -761,7 +813,7 @@ export const TalentDashboardPage: React.FC = () => {
           {/* MEDIA UPLOADS */}
           <div className="cinema-card space-y-5 rounded-2xl p-6">
             <h2 className="text-lg font-bold text-white">
-              Photos, Showreel, Intro Video, Auditions &amp; Resume
+              Photos, Video Links, Auditions &amp; PDF Files
             </h2>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -955,6 +1007,165 @@ export const TalentDashboardPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAuditionVideos((prev) => prev.filter((_, idx) => idx !== i))}
+                      className="text-red-400"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* External Video Links (YouTube, Vimeo, Reels, Drive) */}
+            <div className="border-t border-white/10 pt-4">
+              <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
+                <Link2 className="h-3.5 w-3.5 text-gold-400" /> Links of Videos (YouTube, Vimeo, Instagram Reels, Drive)
+              </span>
+              <p className="mb-2.5 text-[11px] text-zinc-500">
+                Add one or more external video links showcasing your scenes, showreels, direction, or music work.
+              </p>
+              <div className="mb-3 flex flex-wrap gap-2">
+                <input
+                  value={newVideoLinkTitle}
+                  onChange={(e) => setNewVideoLinkTitle(e.target.value)}
+                  placeholder="Video title (e.g. Action Scene Showreel)"
+                  className="min-w-[180px] flex-1 rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white"
+                />
+                <input
+                  value={newVideoLinkUrl}
+                  onChange={(e) => setNewVideoLinkUrl(e.target.value)}
+                  placeholder="https://youtube.com/watch?v=... or Vimeo / Reel link"
+                  className="min-w-[220px] flex-1 rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newVideoLinkUrl.trim()) {
+                      setVideoLinks((prev) => [
+                        ...prev,
+                        {
+                          title: newVideoLinkTitle.trim() || `Video Link ${prev.length + 1}`,
+                          url: newVideoLinkUrl.trim(),
+                        },
+                      ]);
+                      setNewVideoLinkTitle('');
+                      setNewVideoLinkUrl('');
+                    }
+                  }}
+                  className="rounded-xl bg-gold-500/20 px-4 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-500/30"
+                >
+                  Add Video Link
+                </button>
+              </div>
+              <div className="space-y-2">
+                {videoLinks.map((v, i) => (
+                  <div
+                    key={i}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="font-semibold text-white">{v.title}</span>
+                      <a
+                        href={v.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="ml-2 inline-flex items-center gap-1 text-gold-400 hover:underline"
+                      >
+                        <ExternalLink className="h-3 w-3" /> {v.url}
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setVideoLinks((prev) => prev.filter((_, idx) => idx !== i))}
+                      className="text-red-400"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Multiple PDF Files Upload (Stories, Scripts, Screenplays & Portfolios) */}
+            <div className="border-t border-white/10 pt-4">
+              <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
+                <FileText className="h-3.5 w-3.5 text-gold-400" /> Upload PDF Files (Stories, Scripts, Pitch Decks &amp; Resumes)
+              </span>
+              <p className="mb-2.5 text-[11px] text-zinc-500">
+                Upload story synopses, script samples, resumes, or portfolio PDFs directly so productions can read &amp; download them.
+              </p>
+              <div className="mb-3 flex flex-wrap gap-2">
+                <input
+                  value={newPdfTitle}
+                  onChange={(e) => setNewPdfTitle(e.target.value)}
+                  placeholder="Document title (e.g. Crime Thriller Story Draft)"
+                  className="min-w-[180px] flex-1 rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white"
+                />
+                <input
+                  value={newPdfUrl}
+                  onChange={(e) => setNewPdfUrl(e.target.value)}
+                  placeholder="PDF URL or upload PDF file ->"
+                  className="min-w-[200px] flex-1 rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs text-white"
+                />
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-gold-500/40 bg-gold-500/10 px-3 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-500/20">
+                  <FileText className="h-3.5 w-3.5" /> Upload PDF
+                  <input
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        const fallbackName = f.name.replace(/\.pdf$/i, '');
+                        void handleUpload(f, 'PDF Document', (url) => {
+                          setPortfolioPdfs((prev) => [
+                            ...prev,
+                            { title: newPdfTitle.trim() || fallbackName, url },
+                          ]);
+                          setNewPdfTitle('');
+                          setNewPdfUrl('');
+                        });
+                      }
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (newPdfUrl.trim()) {
+                      setPortfolioPdfs((prev) => [
+                        ...prev,
+                        {
+                          title: newPdfTitle.trim() || `PDF Document ${prev.length + 1}`,
+                          url: newPdfUrl.trim(),
+                        },
+                      ]);
+                      setNewPdfTitle('');
+                      setNewPdfUrl('');
+                    }
+                  }}
+                  className="rounded-xl bg-gold-500/20 px-4 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-500/30"
+                >
+                  Add PDF
+                </button>
+              </div>
+              <div className="space-y-2">
+                {portfolioPdfs.map((doc, i) => (
+                  <div
+                    key={i}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs"
+                  >
+                    <a
+                      href={doc.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 font-medium text-gold-300 hover:underline"
+                    >
+                      <FileText className="h-3.5 w-3.5" /> {doc.title}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setPortfolioPdfs((prev) => prev.filter((_, idx) => idx !== i))}
                       className="text-red-400"
                     >
                       Remove

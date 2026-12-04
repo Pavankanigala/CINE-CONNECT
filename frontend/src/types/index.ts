@@ -28,6 +28,11 @@ export interface AuditionVideo {
   category?: string;
 }
 
+export interface MediaDocument {
+  title: string;
+  url: string;
+}
+
 export interface TalentProfile {
   id: string;
   fullName: string;
@@ -52,7 +57,9 @@ export interface TalentProfile {
   introVideoUrl: string;
   showreelUrl: string;
   auditionVideos: AuditionVideo[];
+  videoLinks: MediaDocument[];
   resumeUrl: string;
+  portfolioPdfs: MediaDocument[];
   expectedRemuneration: number;
   remunerationUnit: string;
   availabilityStatus: string;

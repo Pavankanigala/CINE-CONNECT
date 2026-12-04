@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ReportModal } from '../components/ReportModal';
+import { VideoEmbedCard } from '../components/VideoEmbedCard';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
 import { formatExperience } from '../lib/format';
@@ -253,17 +254,32 @@ export const TalentProfilePage: React.FC = () => {
 
         <div className="cinema-card rounded-2xl p-6">
           <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-white">
-            <FileText className="h-4 w-4 text-gold-400" /> Resume &amp; Credits Summary
+            <FileText className="h-4 w-4 text-gold-400" /> Resume, Scripts &amp; PDF Documents
           </h2>
-          {talent.resumeUrl ? (
-            <a
-              href={talent.resumeUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl border border-gold-500/40 bg-gold-500/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-500/20"
-            >
-              <FileText className="h-4 w-4" /> Open / Download Resume PDF
-            </a>
+          {talent.resumeUrl || (talent.portfolioPdfs?.length ?? 0) > 0 ? (
+            <div className="flex flex-wrap gap-2.5">
+              {talent.resumeUrl && (
+                <a
+                  href={talent.resumeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-gold-500/40 bg-gold-500/10 px-4 py-2.5 text-xs font-semibold text-gold-300 hover:bg-gold-500/20"
+                >
+                  <FileText className="h-4 w-4" /> Open / Download Resume PDF
+                </a>
+              )}
+              {talent.portfolioPdfs?.map((doc, idx) => (
+                <a
+                  key={idx}
+                  href={doc.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-zinc-200 hover:border-gold-500/40 hover:text-gold-300"
+                >
+                  <FileText className="h-4 w-4 text-gold-400" /> {doc.title || `Document PDF ${idx + 1}`}
+                </a>
+              ))}
+            </div>
           ) : (
             <p className="text-xs text-zinc-400">
               {talent.previousProjects.length} verified film/project credits listed below.
@@ -272,36 +288,37 @@ export const TalentProfilePage: React.FC = () => {
         </div>
       </div>
 
-      {/* VIDEOS: INTRO, SHOWREEL, AUDITION TAPES */}
-      {(talent.introVideoUrl || talent.showreelUrl || talent.auditionVideos.length > 0) && (
+      {/* VIDEOS: INTRO, SHOWREEL, AUDITION TAPES & VIDEO LINKS */}
+      {(talent.introVideoUrl ||
+        talent.showreelUrl ||
+        talent.auditionVideos.length > 0 ||
+        (talent.videoLinks?.length ?? 0) > 0) && (
         <section className="mt-8">
           <h2 className="mb-4 flex items-center gap-2 font-display text-2xl font-bold text-white">
-            <PlayCircle className="h-6 w-6 text-gold-400" /> Showreels, Intro &amp; Audition Videos
+            <PlayCircle className="h-6 w-6 text-gold-400" /> Showreels, Video Links &amp; Audition Tapes
           </h2>
           <div className="grid gap-6 md:grid-cols-2">
             {talent.introVideoUrl && (
-              <div className="cinema-card overflow-hidden rounded-2xl p-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gold-400">
-                  Introduction Video
-                </p>
-                <video controls className="aspect-video w-full rounded-xl bg-black" src={talent.introVideoUrl} />
-              </div>
+              <VideoEmbedCard url={talent.introVideoUrl} label="Introduction Video" />
             )}
             {talent.showreelUrl && (
-              <div className="cinema-card overflow-hidden rounded-2xl p-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gold-400">
-                  Showreel / Demo Reel
-                </p>
-                <video controls className="aspect-video w-full rounded-xl bg-black" src={talent.showreelUrl} />
-              </div>
+              <VideoEmbedCard url={talent.showreelUrl} label="Showreel / Demo Reel" />
             )}
             {talent.auditionVideos.map((v, idx) => (
-              <div key={idx} className="cinema-card overflow-hidden rounded-2xl p-4">
-                <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gold-400">
-                  Audition Tape: {v.title}
-                </p>
-                <video controls className="aspect-video w-full rounded-xl bg-black" src={v.url} />
-              </div>
+              <VideoEmbedCard
+                key={`aud-${idx}`}
+                url={v.url}
+                label="Audition Tape"
+                title={v.title}
+              />
+            ))}
+            {talent.videoLinks?.map((v, idx) => (
+              <VideoEmbedCard
+                key={`lnk-${idx}`}
+                url={v.url}
+                label="Video Link"
+                title={v.title}
+              />
             ))}
           </div>
         </section>

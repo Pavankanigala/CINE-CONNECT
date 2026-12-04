@@ -29,7 +29,9 @@ export interface TalentRow {
   intro_video_url: string;
   showreel_url: string;
   audition_videos: string;
+  video_links?: string;
   resume_url: string;
+  portfolio_pdfs?: string;
   expected_remuneration: number;
   remuneration_unit: string;
   availability_status: string;
@@ -44,6 +46,8 @@ export function computeProfileCompletion(row: TalentRow): number {
   const projects = safeJsonParse<unknown[]>(row.previous_projects, []);
   const photos = safeJsonParse<string[]>(row.portfolio_photos, []);
   const auditions = safeJsonParse<unknown[]>(row.audition_videos, []);
+  const videoLinks = safeJsonParse<unknown[]>(row.video_links, []);
+  const pdfs = safeJsonParse<unknown[]>(row.portfolio_pdfs, []);
   const preferred = safeJsonParse<string[]>(row.preferred_locations, []);
 
   const checks = [
@@ -57,8 +61,8 @@ export function computeProfileCompletion(row: TalentRow): number {
     Boolean(row.bio?.trim() && row.bio.trim().length >= 20),
     projects.length > 0,
     photos.length > 0,
-    Boolean(row.intro_video_url?.trim() || row.showreel_url?.trim() || auditions.length > 0),
-    Boolean(row.resume_url?.trim()),
+    Boolean(row.intro_video_url?.trim() || row.showreel_url?.trim() || auditions.length > 0 || videoLinks.length > 0),
+    Boolean(row.resume_url?.trim() || pdfs.length > 0),
     row.expected_remuneration > 0,
     Boolean(row.email_verified || row.phone_verified),
   ];
@@ -147,7 +151,9 @@ export function serializeTalentProfile(row: TalentRow, viewer?: AuthUser) {
       row.audition_videos,
       []
     ),
+    videoLinks: safeJsonParse<Array<{ title: string; url: string }>>(row.video_links, []),
     resumeUrl: row.resume_url,
+    portfolioPdfs: safeJsonParse<Array<{ title: string; url: string }>>(row.portfolio_pdfs, []),
     expectedRemuneration: row.expected_remuneration,
     remunerationUnit: row.remuneration_unit,
     availabilityStatus: row.availability_status,

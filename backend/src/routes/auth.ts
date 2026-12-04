@@ -151,6 +151,9 @@ router.post('/register', (req, res) => {
     avatarUrl,
     introVideoUrl,
     showreelUrl,
+    videoLinks,
+    resumeUrl,
+    portfolioPdfs,
   } = req.body as Record<string, unknown>;
 
   if (!role || !['talent', 'recruiter'].includes(String(role))) {
@@ -240,8 +243,8 @@ router.post('/register', (req, res) => {
       `INSERT INTO talent_profiles (
         user_id, profession, specialization, age, gender, current_location,
         preferred_locations, languages, years_experience, experience_months, expected_remuneration, remuneration_unit,
-        portfolio_photos, intro_video_url, showreel_url, availability_status, contact_privacy
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Available', 'verified_recruiters_only')`
+        portfolio_photos, intro_video_url, showreel_url, video_links, resume_url, portfolio_pdfs, availability_status, contact_privacy
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Available', 'verified_recruiters_only')`
     ).run(
       userId,
       String(profession || 'Actor'),
@@ -257,7 +260,10 @@ router.post('/register', (req, res) => {
       String(remunerationUnit || 'per day'),
       JSON.stringify(cleanAvatarUrl ? [cleanAvatarUrl] : []),
       String(introVideoUrl || ''),
-      String(showreelUrl || '')
+      String(showreelUrl || ''),
+      JSON.stringify(Array.isArray(videoLinks) ? videoLinks : []),
+      String(resumeUrl || ''),
+      JSON.stringify(Array.isArray(portfolioPdfs) ? portfolioPdfs : [])
     );
   } else {
     db.prepare(

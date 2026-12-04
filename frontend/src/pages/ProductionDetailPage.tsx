@@ -12,6 +12,7 @@ import {
   Send,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { VideoEmbedCard } from '../components/VideoEmbedCard';
 import { apiRequest } from '../lib/api';
 import type { ProductionProfile } from '../types';
 
@@ -177,15 +178,8 @@ export const ProductionDetailPage: React.FC = () => {
         )}
 
         {production.introVideoUrl && (
-          <div className="mt-6">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-gold-400">
-              Studio Showreel
-            </p>
-            <video
-              controls
-              src={production.introVideoUrl}
-              className="aspect-video w-full max-w-xl rounded-2xl bg-black"
-            />
+          <div className="mt-6 max-w-xl">
+            <VideoEmbedCard url={production.introVideoUrl} label="Studio Showreel" />
           </div>
         )}
       </div>

@@ -11,6 +11,7 @@ import {
   MapPin,
   Mic2,
   Palette,
+  PenTool,
   Play,
   Scissors,
   Search,
@@ -26,6 +27,7 @@ const POPULAR_CATEGORIES = [
   { label: 'Actors & Actresses', profession: 'Actor', icon: Clapperboard, count: '1,240+ profiles' },
   { label: 'Supporting Artists', profession: 'Supporting Artist', icon: Users, count: '980+ profiles' },
   { label: 'Directors & ADs', profession: 'Director', icon: Film, count: '430+ profiles' },
+  { label: 'Story Writers', profession: 'Story Writer', icon: PenTool, count: '340+ profiles' },
   { label: 'Cinematographers', profession: 'Cinematographer', icon: Camera, count: '310+ profiles' },
   { label: 'Video Editors', profession: 'Video Editor', icon: Scissors, count: '520+ profiles' },
   { label: 'Music & Sound', profession: 'Music Director', icon: Mic2, count: '390+ profiles' },
@@ -188,7 +190,7 @@ export const HomePage: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {POPULAR_CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             return (

@@ -38,6 +38,7 @@ export const OPPORTUNITY_CATEGORIES = [
   'Movie Casting',
   'Short Film Requirements',
   'Web Series Casting',
+  'Story & Script Writing',
   'Advertisement Projects',
   'Music Videos',
   'Technical Crew Requirements',
