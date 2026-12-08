@@ -224,6 +224,17 @@ export function initDatabase(): void {
       provider TEXT DEFAULT 'ready',
       created_at TEXT DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS pdf_access_grants (
+      id TEXT PRIMARY KEY,
+      talent_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      requester_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'revoked')),
+      message TEXT DEFAULT '',
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(talent_id, requester_id)
+    );
   `);
 
   try {

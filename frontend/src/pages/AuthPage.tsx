@@ -235,10 +235,9 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
                 ? videoUrlInput.trim()
                 : '',
             videoLinks: role === 'talent' ? extraVideoLinks : [],
-            resumeUrl: role === 'talent' && !pdfFile ? pdfUrlInput.trim() : '',
             portfolioPdfs:
               role === 'talent' && !pdfFile && pdfUrlInput.trim()
-                ? [{ title: pdfTitle.trim() || 'Portfolio / Story PDF', url: pdfUrlInput.trim() }]
+                ? [{ title: pdfTitle.trim() || 'Story / Portfolio PDF', url: pdfUrlInput.trim() }]
                 : [],
           }),
         });
@@ -262,7 +261,6 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
           if (pdfFile) {
             const uploadedPdf = await uploadFile(pdfFile);
             const fallbackName = pdfFile.name.replace(/\.pdf$/i, '');
-            talentUpdatePayload.resumeUrl = uploadedPdf.url;
             talentUpdatePayload.portfolioPdfs = [
               { title: pdfTitle.trim() || fallbackName, url: uploadedPdf.url },
             ];
@@ -885,7 +883,7 @@ export const AuthPage: React.FC<{ mode: 'login' | 'register' }> = ({ mode }) => 
                   <div className="rounded-2xl border border-white/10 bg-obsidian/70 p-4 space-y-3">
                     <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
                       <FileText className="h-4 w-4 text-gold-400" />
-                      Upload PDF File (Story / Script / Resume PDF)
+                      Upload Story / Script PDF (Protected by Your Authorization)
                     </div>
                     <input
                       value={pdfTitle}

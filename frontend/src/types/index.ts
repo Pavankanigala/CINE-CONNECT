@@ -31,6 +31,15 @@ export interface AuditionVideo {
 export interface MediaDocument {
   title: string;
   url: string;
+  viewUrl?: string;
+}
+
+export interface PdfAccessInfo {
+  allowed: boolean;
+  status: 'owner' | 'admin' | 'approved' | 'pending' | 'rejected' | 'revoked' | 'none' | 'unauthenticated';
+  count: number;
+  titles: string[];
+  reason: string;
 }
 
 export interface TalentProfile {
@@ -60,6 +69,7 @@ export interface TalentProfile {
   videoLinks: MediaDocument[];
   resumeUrl: string;
   portfolioPdfs: MediaDocument[];
+  pdfAccess?: PdfAccessInfo;
   expectedRemuneration: number;
   remunerationUnit: string;
   availabilityStatus: string;

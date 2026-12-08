@@ -48,14 +48,31 @@ interface DispatchAlert {
   created_at: string;
 }
 
+interface PdfAccessRequest {
+  id: string;
+  requester_id: string;
+  status: 'pending' | 'approved' | 'rejected' | 'revoked';
+  message: string;
+  created_at: string;
+  updated_at: string;
+  requester_name: string;
+  requester_email: string;
+  requester_role: string;
+  requester_avatar: string;
+  requester_verified: number;
+  company_name?: string;
+  recruiter_type?: string;
+}
+
 export const TalentDashboardPage: React.FC = () => {
   const { user, profile, unreadMessages, refreshSession } = useAuth();
   const talent = profile as TalentProfile | null;
 
-  const [tab, setTab] = useState<'overview' | 'alerts' | 'edit' | 'interviews'>('overview');
+  const [tab, setTab] = useState<'overview' | 'alerts' | 'pdf-access' | 'edit' | 'interviews'>('overview');
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [interviews, setInterviews] = useState<InterviewRow[]>([]);
   const [dispatches, setDispatches] = useState<DispatchAlert[]>([]);
+  const [pdfRequests, setPdfRequests] = useState<PdfAccessRequest[]>([]);
 
   // Editable Profile Form State
   const [fullName, setFullName] = useState('');
@@ -103,15 +120,28 @@ export const TalentDashboardPage: React.FC = () => {
   const [uploadingLabel, setUploadingLabel] = useState('');
 
   const loadActivity = useCallback(async () => {
-    const [appsRes, intRes, dspRes] = await Promise.all([
+    const [appsRes, intRes, dspRes, pdfRes] = await Promise.all([
       apiRequest<{ applications: ApplicationRow[] }>('/applications/mine'),
       apiRequest<{ interviews: InterviewRow[] }>('/interviews/mine'),
       apiRequest<{ dispatches: DispatchAlert[] }>('/messages/dispatches'),
+      apiRequest<{ requests: PdfAccessRequest[] }>('/talent/me/pdf-access'),
     ]);
     setApplications(appsRes.applications);
     setInterviews(intRes.interviews);
     setDispatches(dspRes.dispatches);
+    setPdfRequests(pdfRes.requests);
   }, []);
+
+  const handlePdfAccessDecision = async (
+    requesterId: string,
+    status: 'approved' | 'rejected' | 'revoked'
+  ) => {
+    await apiRequest(`/talent/me/pdf-access/${requesterId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+    await loadActivity();
+  };
 
   useEffect(() => {
     void loadActivity();
@@ -317,6 +347,12 @@ export const TalentDashboardPage: React.FC = () => {
         {[
           { id: 'overview', label: 'Applications & Pipeline' },
           { id: 'alerts', label: `Role Alerts (${dispatches.length})` },
+          {
+            id: 'pdf-access',
+            label: `PDF Authorizations (${
+              pdfRequests.filter((r) => r.status === 'pending').length
+            } pending)`,
+          },
           { id: 'interviews', label: `Interview Invitations (${interviews.length})` },
           { id: 'edit', label: 'Edit Portfolio, Videos & Privacy' },
         ].map((item) => (
@@ -406,7 +442,7 @@ export const TalentDashboardPage: React.FC = () => {
                 {talent?.portfolioPdfs?.map((doc, i) => (
                   <a
                     key={`ov-pdf-${i}`}
-                    href={doc.url}
+                    href={doc.viewUrl || doc.url}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-zinc-200 hover:border-gold-500/40 hover:text-gold-300"
@@ -533,6 +569,95 @@ export const TalentDashboardPage: React.FC = () => {
                   >
                     View &amp; Apply
                   </Link>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB: STORY PDF ACCESS AUTHORIZATIONS */}
+      {tab === 'pdf-access' && (
+        <div className="cinema-card space-y-4 rounded-2xl p-6">
+          <div className="border-b border-white/10 pb-4">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+              <Lock className="h-5 w-5 text-gold-400" /> Story &amp; Script PDF Authorizations
+            </h2>
+            <p className="mt-1 text-xs text-zinc-400">
+              All Story, Script, and Pitch Deck PDFs uploaded to your profile remain locked by default
+              and are visible only to viewers you explicitly authorize here. You can revoke access anytime.
+            </p>
+          </div>
+
+          {pdfRequests.length === 0 ? (
+            <p className="py-10 text-center text-sm text-zinc-400">
+              No PDF authorization requests yet. When a producer or recruiter asks to read your
+              Story/Script PDFs, you can approve or decline them here.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {pdfRequests.map((reqItem) => (
+                <div
+                  key={reqItem.id}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-obsidian/75 p-4 sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-white">{reqItem.requester_name}</span>
+                      {reqItem.company_name && (
+                        <span className="text-xs text-gold-400">&bull; {reqItem.company_name}</span>
+                      )}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                          reqItem.status === 'approved'
+                            ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                            : reqItem.status === 'pending'
+                              ? 'border border-amber-500/40 bg-amber-500/15 text-amber-300'
+                              : 'border border-red-500/35 bg-red-500/10 text-red-300'
+                        }`}
+                      >
+                        {reqItem.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-400">
+                      {reqItem.recruiter_type || reqItem.requester_role} &bull; {reqItem.requester_email}
+                    </p>
+                    {reqItem.message && (
+                      <p className="mt-1 rounded-lg border border-white/10 bg-charcoal px-3 py-1.5 text-xs text-zinc-300">
+                        &ldquo;{reqItem.message}&rdquo;
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {reqItem.status !== 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => void handlePdfAccessDecision(reqItem.requester_id, 'approved')}
+                        className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-black hover:bg-emerald-400"
+                      >
+                        Authorize PDF Access
+                      </button>
+                    )}
+                    {reqItem.status === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => void handlePdfAccessDecision(reqItem.requester_id, 'rejected')}
+                        className="rounded-xl border border-red-500/40 px-3.5 py-2 text-xs text-red-300 hover:bg-red-500/15"
+                      >
+                        Decline
+                      </button>
+                    )}
+                    {reqItem.status === 'approved' && (
+                      <button
+                        type="button"
+                        onClick={() => void handlePdfAccessDecision(reqItem.requester_id, 'revoked')}
+                        className="rounded-xl border border-red-500/40 px-3.5 py-2 text-xs text-red-300 hover:bg-red-500/15"
+                      >
+                        Revoke Access
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -1089,10 +1214,11 @@ export const TalentDashboardPage: React.FC = () => {
             {/* Multiple PDF Files Upload (Stories, Scripts, Screenplays & Portfolios) */}
             <div className="border-t border-white/10 pt-4">
               <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-zinc-300">
-                <FileText className="h-3.5 w-3.5 text-gold-400" /> Upload PDF Files (Stories, Scripts, Pitch Decks &amp; Resumes)
+                <Lock className="h-3.5 w-3.5 text-gold-400" /> Upload Protected Story &amp; Script PDFs
               </span>
               <p className="mb-2.5 text-[11px] text-zinc-500">
-                Upload story synopses, script samples, resumes, or portfolio PDFs directly so productions can read &amp; download them.
+                All Story, Script, and Pitch PDFs uploaded here are locked by default and visible only
+                to viewers you authorize in the &ldquo;PDF Authorizations&rdquo; tab.
               </p>
               <div className="mb-3 flex flex-wrap gap-2">
                 <input
@@ -1156,7 +1282,7 @@ export const TalentDashboardPage: React.FC = () => {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-obsidian px-3 py-2 text-xs"
                   >
                     <a
-                      href={doc.url}
+                      href={doc.viewUrl || doc.url}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1.5 font-medium text-gold-300 hover:underline"

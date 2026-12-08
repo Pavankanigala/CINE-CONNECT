@@ -1,7 +1,24 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { Router } from 'express';
-import { db } from '../db/database.js';
-import { optionalAuth, requireAuth, requireRole, type AuthRequest } from '../utils/auth.js';
-import { serializeTalentProfile, type TalentRow } from '../utils/profile.js';
+import { db, safeJsonParse } from '../db/database.js';
+import { UPLOADS_DIR } from '../middleware/upload.js';
+import {
+  getUserFromToken,
+  optionalAuth,
+  requireAuth,
+  requireRole,
+  verifyPdfAccessToken,
+  type AuthRequest,
+  type AuthUser,
+} from '../utils/auth.js';
+import {
+  createNotification,
+  getPdfAccessState,
+  serializeTalentProfile,
+  type TalentRow,
+} from '../utils/profile.js';
 
 const router = Router();
 
@@ -170,6 +187,207 @@ router.get('/saved/list', requireAuth, requireRole('recruiter'), (req: AuthReque
     .all(req.user!.id) as unknown as TalentRow[];
 
   res.json({ talent: rows.map((r) => serializeTalentProfile(r, req.user)) });
+});
+
+router.get('/me/pdf-access', requireAuth, requireRole('talent'), (req: AuthRequest, res) => {
+  const rows = db
+    .prepare(
+      `SELECT g.id, g.requester_id, g.status, g.message, g.created_at, g.updated_at,
+              u.full_name AS requester_name, u.email AS requester_email,
+              u.role AS requester_role, u.avatar_url AS requester_avatar,
+              u.account_verified AS requester_verified,
+              rp.company_name AS company_name, rp.recruiter_type AS recruiter_type
+       FROM pdf_access_grants g
+       JOIN users u ON u.id = g.requester_id
+       LEFT JOIN recruiter_profiles rp ON rp.user_id = u.id
+       WHERE g.talent_id = ?
+       ORDER BY CASE WHEN g.status = 'pending' THEN 0 ELSE 1 END, g.updated_at DESC`
+    )
+    .all(req.user!.id);
+
+  res.json({ requests: rows });
+});
+
+router.patch(
+  '/me/pdf-access/:requesterId',
+  requireAuth,
+  requireRole('talent'),
+  (req: AuthRequest, res) => {
+    const requesterId = String(req.params.requesterId);
+    const { status } = req.body as { status?: string };
+    if (!status || !['approved', 'rejected', 'revoked'].includes(status)) {
+      res.status(400).json({ error: 'Status must be approved, rejected, or revoked' });
+      return;
+    }
+
+    const existing = db
+      .prepare(`SELECT id FROM pdf_access_grants WHERE talent_id = ? AND requester_id = ?`)
+      .get(req.user!.id, requesterId) as { id: string } | undefined;
+
+    if (!existing) {
+      if (status !== 'approved') {
+        res.status(404).json({ error: 'PDF access request not found' });
+        return;
+      }
+      db.prepare(
+        `INSERT INTO pdf_access_grants (id, talent_id, requester_id, status, message)
+         VALUES (?, ?, ?, 'approved', 'Directly authorized by candidate')`
+      ).run(`pag_${crypto.randomUUID().slice(0, 12)}`, req.user!.id, requesterId);
+    } else {
+      db.prepare(
+        `UPDATE pdf_access_grants
+         SET status = ?, updated_at = datetime('now')
+         WHERE talent_id = ? AND requester_id = ?`
+      ).run(status, req.user!.id, requesterId);
+    }
+
+    const actionLabel =
+      status === 'approved' ? 'approved' : status === 'revoked' ? 'revoked' : 'declined';
+    createNotification(
+      requesterId,
+      `Story PDF Access ${actionLabel.charAt(0).toUpperCase() + actionLabel.slice(1)}`,
+      `${req.user!.full_name} ${actionLabel} your authorization to view their Story/Script PDFs.`,
+      `/talent/${req.user!.id}`
+    );
+
+    res.json({ status, requesterId });
+  }
+);
+
+router.get('/:id/pdf-file/:index', optionalAuth, (req: AuthRequest, res) => {
+  const talentId = String(req.params.id);
+  const idx = Number(req.params.index);
+  if (Number.isNaN(idx) || idx < 0) {
+    res.status(400).json({ error: 'Invalid PDF index' });
+    return;
+  }
+
+  let viewer: AuthUser | undefined = req.user;
+  const accessToken = typeof req.query.access === 'string' ? req.query.access : '';
+  if (!viewer && accessToken) {
+    const parsed = verifyPdfAccessToken(accessToken);
+    if (parsed && parsed.talentId === talentId && parsed.index === idx) {
+      const userRow = db
+        .prepare(
+          `SELECT id, email, phone, role, full_name, avatar_url,
+                  email_verified, phone_verified, account_verified, status, subscription_tier
+           FROM users WHERE id = ? AND status = 'active'`
+        )
+        .get(parsed.viewerId) as AuthUser | undefined;
+      if (userRow) viewer = userRow;
+    }
+  }
+
+  if (!viewer && typeof req.headers.authorization === 'string' && req.headers.authorization.startsWith('Bearer ')) {
+    const userRow = getUserFromToken(req.headers.authorization.slice(7));
+    if (userRow) viewer = userRow;
+  }
+
+  const access = getPdfAccessState(talentId, viewer);
+  if (!access.allowed) {
+    res.status(403).json({
+      error: access.reason || 'Story PDF access requires candidate authorization',
+    });
+    return;
+  }
+
+  const profileRow = db
+    .prepare(`SELECT portfolio_pdfs FROM talent_profiles WHERE user_id = ?`)
+    .get(talentId) as { portfolio_pdfs?: string } | undefined;
+
+  if (!profileRow) {
+    res.status(404).json({ error: 'Candidate profile not found' });
+    return;
+  }
+
+  const pdfs = safeJsonParse<Array<{ title: string; url: string }>>(profileRow.portfolio_pdfs, []);
+  const doc = pdfs[idx];
+  if (!doc || !doc.url) {
+    res.status(404).json({ error: 'PDF document not found' });
+    return;
+  }
+
+  if (doc.url.startsWith('/uploads/')) {
+    const safeFile = path.basename(doc.url);
+    const filePath = path.resolve(UPLOADS_DIR, safeFile);
+    if (!filePath.startsWith(UPLOADS_DIR) || !fs.existsSync(filePath)) {
+      res.status(404).json({ error: 'Uploaded PDF file not found on server' });
+      return;
+    }
+    res.setHeader('Content-Disposition', `inline; filename="${safeFile}"`);
+    res.sendFile(filePath);
+    return;
+  }
+
+  try {
+    const parsedUrl = new URL(doc.url);
+    if (parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:') {
+      res.redirect(doc.url);
+      return;
+    }
+  } catch {
+    // fall through
+  }
+
+  res.status(400).json({ error: 'Invalid PDF URL' });
+});
+
+router.post('/:id/pdf-access/request', requireAuth, (req: AuthRequest, res) => {
+  const talentId = String(req.params.id);
+  const requesterId = req.user!.id;
+
+  if (talentId === requesterId) {
+    res.status(400).json({ error: 'You already own your own PDFs' });
+    return;
+  }
+
+  const talentUser = db
+    .prepare(`SELECT id, full_name FROM users WHERE id = ? AND role = 'talent' AND status = 'active'`)
+    .get(talentId) as { id: string; full_name: string } | undefined;
+
+  if (!talentUser) {
+    res.status(404).json({ error: 'Candidate not found' });
+    return;
+  }
+
+  const { message } = (req.body || {}) as { message?: string };
+  const cleanMessage = String(message || '').trim().slice(0, 300);
+
+  const existing = db
+    .prepare(`SELECT id, status FROM pdf_access_grants WHERE talent_id = ? AND requester_id = ?`)
+    .get(talentId, requesterId) as { id: string; status: string } | undefined;
+
+  if (existing?.status === 'approved') {
+    res.json({ status: 'approved', message: 'You are already authorized by this candidate.' });
+    return;
+  }
+
+  if (existing) {
+    db.prepare(
+      `UPDATE pdf_access_grants
+       SET status = 'pending', message = ?, updated_at = datetime('now')
+       WHERE id = ?`
+    ).run(cleanMessage, existing.id);
+  } else {
+    db.prepare(
+      `INSERT INTO pdf_access_grants (id, talent_id, requester_id, status, message)
+       VALUES (?, ?, ?, 'pending', ?)`
+    ).run(`pag_${crypto.randomUUID().slice(0, 12)}`, talentId, requesterId, cleanMessage);
+  }
+
+  createNotification(
+    talentId,
+    'Story PDF Authorization Request',
+    `${req.user!.full_name} requested permission to view your Story/Script PDFs.${
+      cleanMessage ? ` Note: "${cleanMessage}"` : ''
+    }`,
+    '/dashboard'
+  );
+
+  res.status(201).json({
+    status: 'pending',
+    message: `Authorization request sent to ${talentUser.full_name}.`,
+  });
 });
 
 router.get('/:id', optionalAuth, (req: AuthRequest, res) => {

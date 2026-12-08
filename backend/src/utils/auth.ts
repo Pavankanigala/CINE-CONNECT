@@ -42,6 +42,36 @@ export function signToken(user: { id: string; role: string; email: string }): st
   });
 }
 
+export function signPdfAccessToken(viewerId: string, talentId: string, index: number): string {
+  return jwt.sign({ kind: 'pdf_access', viewerId, talentId, index }, JWT_SECRET, {
+    expiresIn: '1h',
+  });
+}
+
+export function verifyPdfAccessToken(
+  token: string
+): { viewerId: string; talentId: string; index: number } | null {
+  try {
+    const payload = jwt.verify(token, JWT_SECRET) as {
+      kind?: string;
+      viewerId?: string;
+      talentId?: string;
+      index?: number;
+    };
+    if (
+      payload.kind !== 'pdf_access' ||
+      !payload.viewerId ||
+      !payload.talentId ||
+      typeof payload.index !== 'number'
+    ) {
+      return null;
+    }
+    return { viewerId: payload.viewerId, talentId: payload.talentId, index: payload.index };
+  } catch {
+    return null;
+  }
+}
+
 export function getUserFromToken(token: string): AuthUser | null {
   try {
     const payload = jwt.verify(token, JWT_SECRET) as { sub?: string };

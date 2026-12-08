@@ -1,5 +1,5 @@
 import { db, safeJsonParse } from '../db/database.js';
-import type { AuthUser } from './auth.js';
+import { signPdfAccessToken, type AuthUser } from './auth.js';
 
 export interface TalentRow {
   id: string;
@@ -120,8 +120,84 @@ export function canViewContactDetails(
   }
 }
 
+export function getPdfAccessState(
+  talentId: string,
+  viewer?: AuthUser
+): {
+  allowed: boolean;
+  status: 'owner' | 'admin' | 'approved' | 'pending' | 'rejected' | 'revoked' | 'none' | 'unauthenticated';
+  reason: string;
+} {
+  if (!viewer) {
+    return {
+      allowed: false,
+      status: 'unauthenticated',
+      reason: 'Protected: Sign in and request authorization from this candidate to view Story/Script PDFs.',
+    };
+  }
+  if (viewer.id === talentId) {
+    return { allowed: true, status: 'owner', reason: '' };
+  }
+  if (viewer.role === 'admin') {
+    return { allowed: true, status: 'admin', reason: '' };
+  }
+
+  const grant = db
+    .prepare(
+      `SELECT status FROM pdf_access_grants WHERE talent_id = ? AND requester_id = ? LIMIT 1`
+    )
+    .get(talentId, viewer.id) as { status: string } | undefined;
+
+  if (grant?.status === 'approved') {
+    return { allowed: true, status: 'approved', reason: '' };
+  }
+  if (grant?.status === 'pending') {
+    return {
+      allowed: false,
+      status: 'pending',
+      reason: 'Authorization pending: Waiting for the candidate to approve your Story PDF access request.',
+    };
+  }
+  if (grant?.status === 'rejected') {
+    return {
+      allowed: false,
+      status: 'rejected',
+      reason: 'Access declined by candidate. You can send a new request if needed.',
+    };
+  }
+  if (grant?.status === 'revoked') {
+    return {
+      allowed: false,
+      status: 'revoked',
+      reason: 'Authorization revoked by candidate. Request fresh approval to view PDFs.',
+    };
+  }
+  return {
+    allowed: false,
+    status: 'none',
+    reason: 'Protected: Story & Script PDFs are visible only with authorization from this candidate.',
+  };
+}
+
 export function serializeTalentProfile(row: TalentRow, viewer?: AuthUser) {
   const contactAccess = canViewContactDetails(row, viewer);
+  const rawPdfs = safeJsonParse<Array<{ title: string; url: string }>>(row.portfolio_pdfs, []);
+  const pdfAccessState = getPdfAccessState(row.id, viewer);
+  const visiblePdfs = pdfAccessState.allowed
+    ? rawPdfs.map((doc, idx) => {
+        const viewUrl = viewer
+          ? `/api/talent/${row.id}/pdf-file/${idx}?access=${encodeURIComponent(
+              signPdfAccessToken(viewer.id, row.id, idx)
+            )}`
+          : doc.url;
+        return {
+          title: doc.title,
+          url: pdfAccessState.status === 'owner' ? doc.url : viewUrl,
+          viewUrl,
+        };
+      })
+    : [];
+
   return {
     id: row.id,
     fullName: row.full_name,
@@ -153,7 +229,14 @@ export function serializeTalentProfile(row: TalentRow, viewer?: AuthUser) {
     ),
     videoLinks: safeJsonParse<Array<{ title: string; url: string }>>(row.video_links, []),
     resumeUrl: row.resume_url,
-    portfolioPdfs: safeJsonParse<Array<{ title: string; url: string }>>(row.portfolio_pdfs, []),
+    portfolioPdfs: visiblePdfs,
+    pdfAccess: {
+      allowed: pdfAccessState.allowed,
+      status: pdfAccessState.status,
+      count: rawPdfs.length,
+      titles: rawPdfs.map((d, idx) => d.title || `Story / Script PDF ${idx + 1}`),
+      reason: pdfAccessState.reason,
+    },
     expectedRemuneration: row.expected_remuneration,
     remunerationUnit: row.remuneration_unit,
     availabilityStatus: row.availability_status,

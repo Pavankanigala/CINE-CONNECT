@@ -11,6 +11,7 @@ import {
   RECRUITER_TYPES,
   TALENT_PROFESSIONS,
 } from './constants/taxonomy.js';
+import { db } from './db/database.js';
 import { seedIfEmpty } from './db/seed.js';
 import { UPLOADS_DIR } from './middleware/upload.js';
 import adminRouter from './routes/admin.js';
@@ -43,6 +44,21 @@ app.use(
   })
 );
 app.use(express.json({ limit: '10mb' }));
+app.use('/uploads', (req, res, next) => {
+  if (req.path.toLowerCase().endsWith('.pdf')) {
+    const cleanName = path.basename(req.path);
+    const protectedRow = db
+      .prepare(`SELECT 1 FROM talent_profiles WHERE portfolio_pdfs LIKE ? LIMIT 1`)
+      .get(`%${cleanName}%`);
+    if (protectedRow) {
+      res.status(403).json({
+        error: 'This Story/Script PDF is protected and can only be viewed with candidate authorization.',
+      });
+      return;
+    }
+  }
+  next();
+});
 app.use('/uploads', express.static(UPLOADS_DIR));
 
 app.get('/api/health', (_req, res) => {
